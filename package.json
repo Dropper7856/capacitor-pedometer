@@ -1,7 +1,7 @@
 {
-  "name": "capacitor-pedometer",
+  "name": "@donovandb/capacitor-pedometer",
   "version": "0.0.1",
-  "description": "Plugin for use pedometer in Capacitor Application",
+  "description": "Capacitor plugin for accessing pedometer (step counter) functionality on iOS and Android",
   "main": "dist/plugin.cjs.js",
   "module": "dist/esm/index.js",
   "types": "dist/esm/index.d.ts",

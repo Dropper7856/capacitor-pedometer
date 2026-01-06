@@ -10,14 +10,72 @@ public class capacitorPedometerPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "capacitorPedometerPlugin"
     public let jsName = "capacitorPedometer"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "echo", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "checkPermissions", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestPermissions", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "isAvailable", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "addListener", returnType: CAPPluginReturnCallback),
+        CAPPluginMethod(name: "removeAllListeners", returnType: CAPPluginReturnPromise)
     ]
-    private let implementation = capacitorPedometer()
+    private var implementation: capacitorPedometer?
 
-    @objc func echo(_ call: CAPPluginCall) {
-        let value = call.getString("value") ?? ""
+    override public func load() {
+        implementation = capacitorPedometer(plugin: self)
+    }
+
+    @objc func checkPermissions(_ call: CAPPluginCall) {
+        guard let impl = implementation else {
+            call.reject("Plugin not initialized")
+            return
+        }
+
+        let status = impl.checkPermissions()
         call.resolve([
-            "value": implementation.echo(value)
+            "pedometer": status
         ])
+    }
+
+    @objc func requestPermissions(_ call: CAPPluginCall) {
+        guard let impl = implementation else {
+            call.reject("Plugin not initialized")
+            return
+        }
+
+        impl.requestPermissions { status in
+            call.resolve([
+                "pedometer": status
+            ])
+        }
+    }
+
+    @objc func isAvailable(_ call: CAPPluginCall) {
+        guard let impl = implementation else {
+            call.reject("Plugin not initialized")
+            return
+        }
+
+        call.resolve([
+            "available": impl.isAvailable()
+        ])
+    }
+
+    @objc override public func addListener(_ call: CAPPluginCall) {
+        super.addListener(call)
+        // Start listening when first listener is added
+        implementation?.startListening()
+    }
+
+    @objc override public func removeAllListeners(_ call: CAPPluginCall) {
+        super.removeAllListeners(call)
+        // Stop listening when all listeners are removed
+        implementation?.stopListening()
+        call.resolve()
+    }
+
+    func notifyMeasurement(data: [String: Any]) {
+        notifyListeners("measurement", data: data)
+    }
+
+    deinit {
+        implementation?.stopListening()
     }
 }
